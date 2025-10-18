@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BETCAY</title>
+<style>
+body{margin:0;font-family:'Poppins',sans-serif;background:#0a0a0a;color:#fff;text-align:center;overflow:hidden;}
+body::before{content:"";position:fixed;top:0;left:0;width:100%;height:100%;background: radial-gradient(circle at center, rgba(255,200,0,0.2), rgba(255,136,0,0.1), transparent 70%);pointer-events:none;}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle 5s linear infinite;}
+@keyframes twinkle{0%,100%{opacity:0.2;transform:translateY(0) translateX(0) scale(1);}50%{opacity:1;transform:translateY(-50px) translateX(50px) scale(1.5);} }
+header{padding:20px;font-size:2rem;font-weight:bold;color:#ffcc00;text-shadow:0 0 10px #ffcc00;position:relative;}
+#depositBtn,#withdrawBtn{position:absolute;top:10px;padding:5px 12px;font-weight:bold;cursor:pointer;background: rgba(255,204,0,0.3);border:1px solid #ffcc00;border-radius:6px;}
+#depositBtn{left:10px;} #withdrawBtn{left:100px;}
+#depositModal,#withdrawModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;}
+.modalContent{background:rgba(20,20,20,0.9);padding:20px;border-radius:12px;max-width:400px;width:90%;text-align:center;}
+#loginPage,#mainPage{display:none;padding:40px;}
+#loginPage.active,#mainPage.active{display:block;}
+input{padding:10px;font-size:1rem;border-radius:8px;border:1px solid #ffcc00;background:#111;color:#fff;margin:10px;text-align:center;}
+button{padding:10px 20px;border:none;border-radius:8px;background:linear-gradient(90deg,#ffcc00,#ff8800);font-weight:bold;color:#000;cursor:pointer;margin:5px;}
+button:hover{transform:scale(1.05);box-shadow:0 0 15px #ffcc00;}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-top:20px;}
+.game{background:#111;border:2px solid #ffcc00;padding:15px;border-radius:10px;cursor:pointer;transition:0.3s;}
+.game:hover{background:#222;transform:translateY(-3px);}
+.balance{margin:15px;font-size:1.2rem;color:#ffcc00;}
+</style>
+</head>
+<body>
+<header>
+💸 BETCAY WIN BIG NOW! 💸
+<div id="depositBtn" onclick="openDeposit()">إيداع</div>
+<div id="withdrawBtn" onclick="openWithdraw()">سحب</div>
+</header>
+
+<!-- الإيداع -->
+<div id="depositModal" class="modal">
+<div class="modalContent">
+<h3>💰 التحويلات فودافون كاش</h3>
+<p>رقم الهاتف: <strong>01060581103</strong></p>
+<h4>أدخل الكود:</h4>
+<input type="text" id="userCodeInput" placeholder="أدخل الكود هنا"><br>
+<button onclick="redeemUserCode()">تفعيل الكود</button>
+<p id="depositMsg" style="color:#ffcc00;margin-top:10px;"></p>
+<button onclick="closeDeposit()">إغلاق</button>
+</div>
+</div>
+
+<!-- السحب -->
+<div id="withdrawModal" class="modal">
+<div class="modalContent">
+<h3>💸 طلب سحب</h3>
+<input type="number" id="withdrawAmount" placeholder="المبلغ المطلوب"><br>
+<input type="text" id="userPhone" placeholder="أدخل رقمك"><br>
+<button onclick="sendWithdraw()">إرسال الطلب</button>
+<p id="withdrawMsg" style="color:#ffcc00;margin-top:10px;"></p>
+<button onclick="closeWithdraw()">إغلاق</button>
+</div>
+</div>
+
+<!-- تسجيل الدخول -->
+<div id="loginPage" class="active">
+<h2>🔐 أدخل رمز الدخول</h2>
+<input type="password" id="codeInput" placeholder="أدخل الرمز"><br>
+<button onclick="checkCode()">دخول</button>
+<p id="loginMsg" style="color:#ff3333;"></p>
+</div>
+
+<!-- الصفحة الرئيسية -->
+<div id="mainPage">
+<h2>🎮 الألعاب</h2>
+<div class="balance" id="balanceDisplay">رصيدك: 5 جنيه 💰</div>
+<div class="games">
+<div class="game" onclick="playGame('🎲')">🎲 نرد</div>
+<div class="game" onclick="playGame('🎰')">🎰 آلة الحظ</div>
+<div class="game" onclick="playGame('🚀')">🚀 كراش</div>
+<div class="game" onclick="playGame('✊✋✌️')">✊✋✌️ حجر ورقة مقص</div>
+</div>
+<button onclick="logout()">تسجيل الخروج</button>
+</div>
+
+<script>
+// بيانات المستخدم
+let currentUser="";
+const LOGIN_KEY="betcay_logged";
+const BALANCE_KEY="betcay_balance";
+const validCodes=[
+"user001","user002","user003","user004","user005",
+"user006","user007","user008","user009","user010"
+];
+const depositCodes={d500:500,d100:100,d50:50,d20:20, owner12ow:1000000};
+let usedCodes={};
+
+// تحميل وحفظ الأكواد المستخدمة
+function loadUsedCodes(){ let data = localStorage.getItem('usedCodes'); usedCodes = data ? JSON.parse(data) : {}; }
+function saveUsedCodes(){ localStorage.setItem('usedCodes', JSON.stringify(usedCodes)); }
+
+// النجوم
+for(let i=0;i<100;i++){
+let star=document.createElement("div");
+star.className="star";
+star.style.top=Math.random()*100+"%";
+star.style.left=Math.random()*100+"%";
+let size=Math.random()*2+1;
+star.style.width=size+"px";
+star.style.height=size+"px";
+star.style.animationDuration=(Math.random()*5+3)+"s";
+document.body.appendChild(star);
+}
+
+// الإيداع
+function openDeposit(){ document.getElementById("depositModal").style.display="flex"; }
+function closeDeposit(){ document.getElementById("depositModal").style.display="none"; }
+function redeemUserCode(){
+let code=document.getElementById("userCodeInput").value.trim().toLowerCase();
+if(!code) return alert("❌ أدخل الكود!");
+if(!usedCodes[currentUser]) usedCodes[currentUser]={};
+if(usedCodes[currentUser][code]){ document.getElementById("depositMsg").textContent="❌ هذا الكود تم استخدامه مسبقًا!"; return; }
+if(depositCodes[code]){
+let bal=getBalance(); bal+=depositCodes[code]; setBalance(bal);
+usedCodes[currentUser][code]=true; saveUsedCodes();
+document.getElementById("depositMsg").textContent=`✅ تم اضافة ${depositCodes[code]} جنيه`;
+}else{document.getElementById("depositMsg").textContent="❌ كود غير صالح!";}
+document.getElementById("userCodeInput").value="";
+}
+
+// السحب
+function openWithdraw(){ document.getElementById("withdrawModal").style.display="flex"; }
+function closeWithdraw(){ document.getElementById("withdrawModal").style.display="none"; }
+function sendWithdraw(){
+    const amountInput = document.getElementById("withdrawAmount");
+    const phoneInput = document.getElementById("userPhone");
+    const amount = parseFloat(amountInput.value.trim());
+    const phone = phoneInput.value.trim();
+
+    if(!amount || amount <= 0){ alert("أدخل مبلغ صالح"); return; }
+    if(amount > getBalance()){ alert("رصيدك غير كافي"); return; }
+    if(!phone){ alert("أدخل رقمك"); return; }
+
+    const webhookURL = "https://discord.com/api/webhooks/1429238320680140810/1sQX99c8dgvqSu2EdVmueKNXX9viPDPeIIYLRvmamrx9BkUo00bhGAMLSor5NJF-W_JR";
+    const currentBal = getBalance();
+    
+    setBalance(currentBal - amount);
+
+    fetch(webhookURL, {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ content: `💸 طلب سحب\nالمبلغ: ${amount} جنيه\nرقم الهاتف: ${phone}\nالمستخدم: ${currentUser}` })
+    })
+    .then(res => {
+        if(res.ok){
+            document.getElementById("withdrawMsg").textContent = "✅ تم إرسال الطلب!";
+            amountInput.value = "";
+            phoneInput.value = "";
+        } else {
+            setBalance(currentBal);
+            alert("❌ حدث خطأ، لم يتم خصم المبلغ");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        setBalance(currentBal);
+        alert("❌ حدث خطأ، لم يتم خصم المبلغ");
+    });
+}
+
+// تسجيل الدخول
+window.onload=()=>{
+loadUsedCodes();
+let savedUser = localStorage.getItem(LOGIN_KEY);
+if(savedUser && validCodes.includes(savedUser)){ currentUser=savedUser; showMain(); } else { showLogin(); }
+};
+function showLogin(){ document.getElementById("loginPage").classList.add("active"); document.getElementById("mainPage").classList.remove("active"); }
+function showMain(){ document.getElementById("loginPage").classList.remove("active"); document.getElementById("mainPage").classList.add("active"); updateBalance(); }
+
+function checkCode(){
+    const code=document.getElementById("codeInput").value.trim();
+    if(validCodes.includes(code)){
+        currentUser=code;
+        localStorage.setItem(LOGIN_KEY,currentUser);
+        if(!localStorage.getItem(BALANCE_KEY+currentUser)){localStorage.setItem(BALANCE_KEY+currentUser,"5");}
+        showMain();
+    }else{
+        document.getElementById("loginMsg").textContent="❌ رمز غير صحيح";
+    }
+}
+
+function logout(){
+    localStorage.removeItem(LOGIN_KEY);
+    showLogin();
+}
+
+// الرصيد
+function getBalance(){ return parseFloat(localStorage.getItem(BALANCE_KEY+currentUser))||0; }
+function setBalance(val){ localStorage.setItem(BALANCE_KEY+currentUser,val.toFixed(2)); updateBalance(); }
+function updateBalance(){ document.getElementById("balanceDisplay").textContent=`رصيدك: ${getBalance().toFixed(2)} جنيه 💰`; }
+
+// الألعاب مع نسب فوز قليلة وخسارة عالية
+function play
